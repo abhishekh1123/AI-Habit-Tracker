@@ -19,13 +19,19 @@ export default function Register() {
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
+    const cleanName = form.name.trim();
+    const cleanEmail = form.email.trim();
+    if (!cleanName || !cleanEmail) {
+      setErr("Name and email are required");
+      return;
+    }
     if (form.password.length < 6) {
       setErr("Password must be at least 6 characters");
       return;
     }
     setLoading(true);
     try {
-      await register(form.name, form.email, form.password);
+      await register(cleanName, cleanEmail, form.password);
       navigate("/dashboard", { replace: true });
     } catch (e) {
       setErr(e.response?.data?.message || "Registration failed");

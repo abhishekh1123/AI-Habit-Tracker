@@ -1,16 +1,28 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
-const signToken = (id) =>
-    jwt.sign({ id }, process.env.JWT_SECRET, {
+const signToken = (id) => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error("JWT_SECRET is not configured on the server");
+    }
+    return jwt.sign({ id }, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRES_IN || "30d",
     });
+};
 
 export const register = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password } = req.body || {};
+        const cleanName = typeof name === "string" ? name.trim() : "";
+        const cleanEmail =
+            typeof email === "string" ? email.trim().toLowerCase() : "";
 
-        if (!name || !email || !password) {
+        if (
+            !cleanName ||
+            !cleanEmail ||
+            typeof password !== "string" ||
+            !password
+        ) {
             return res
                 .status(400)
                 .json({ message: "Name, email and password are required" });
@@ -22,33 +34,38 @@ export const register = async (req, res) => {
                 .json({ message: "Password must be at least 6 characters" });
         }
 
-        const exists = await User.findOne({ email: email.toLowerCase() });
+        const exists = await User.findOne({ email: cleanEmail });
 
         if (exists)
             return res.status(400).json({ message: "Email already registered" });
 
         const user = await User.create({
-            name,
-            email: email.toLowerCase(),
+            name: cleanName,
+            email: cleanEmail,
             password,
-            avatar: name.charAt(0).toUpperCase(),
+            avatar: cleanName.charAt(0).toUpperCase(),
         });
 
         const token = signToken(user._id);
         res.status(201).json({ user, token });
     } catch (err) {
+        if (err.code === 11000) {
+            return res.status(400).json({ message: "Email already registered" });
+        }
         res.status(500).json({ message: err.message });
     }
 };
 
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
+        const cleanEmail =
+            typeof email === "string" ? email.trim().toLowerCase() : "";
 
-        if (!email || !password)
+        if (!cleanEmail || typeof password !== "string" || !password)
             return res.status(400).json({ message: "Email and password required" });
 
-        const user = await User.findOne({ email: email.toLowerCase() });
+        const user = await User.findOne({ email: cleanEmail });
 
         if (!user || !(await user.matchPassword(password))) {
             return res.status(401).json({ message: "Invalid email or password" });
