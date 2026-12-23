@@ -84,16 +84,24 @@ export const me = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
     try {
-        const { name, morningMotivation } = req.body;
+        const { name, morningMotivation } = req.body || {};
         const user = await User.findById(req.user._id);
 
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
         if (name !== undefined) {
-            user.name = name;
-            user.avatar = name.charAt(0).toUpperCase();
+            const cleanName = typeof name === "string" ? name.trim() : "";
+            if (!cleanName) {
+                return res.status(400).json({ message: "Name cannot be empty" });
+            }
+            user.name = cleanName;
+            user.avatar = cleanName.charAt(0).toUpperCase();
         }
 
         if (morningMotivation !== undefined)
-            user.morningMotivation = morningMotivation;
+            user.morningMotivation = Boolean(morningMotivation);
 
         await user.save();
         res.json({ user });

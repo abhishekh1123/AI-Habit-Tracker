@@ -34,10 +34,12 @@ export default function Sidebar() {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    const cleanName = name.trim();
+    if (!cleanName) return;
     setSaving(true);
     try {
       const res = await api.put("/auth/profile", {
-        name,
+        name: cleanName,
         morningMotivation: morning,
       });
       updateUser(res.data.user);
@@ -87,7 +89,11 @@ export default function Sidebar() {
 
         <button
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-soft hover:bg-[var(--surface-hover)] transition"
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => {
+            setName(user?.name || "");
+            setMorning(user?.morningMotivation || false);
+            setSettingsOpen(true);
+          }}
         >
           <Settings size={18} />
           Settings

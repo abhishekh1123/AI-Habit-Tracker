@@ -1,11 +1,4 @@
 
-// Backed by in-memory mock data so every page renders with realistic content
-// without any backend running.
-//
-// TODO (when integrating the real backend):
-//   1. Replace this entire file with the real axios client below.
-//   2. Delete utils/mockData.js.
-//
 import axios from "axios";
 
 const api = axios.create({

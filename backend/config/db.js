@@ -16,14 +16,22 @@ export const connectDB = async () => {
     }
 
     if (!cached.promise) {
+        const hasDbInUri = /^mongodb(\+srv)?:\/\/[^/]+\/[^/?]+/.test(uri);
+        const options = {
+            bufferCommands: false,
+            serverSelectionTimeoutMS: 8000,
+        };
+        if (process.env.MONGO_DB_NAME) {
+            options.dbName = process.env.MONGO_DB_NAME;
+        } else if (!hasDbInUri) {
+            options.dbName = "ai_habit_tracker";
+        }
+
         cached.promise = mongoose
-            .connect(uri, {
-                bufferCommands: false,
-                serverSelectionTimeoutMS: 8000,
-            })
+            .connect(uri, options)
             .then((mongooseInstance) => {
                 console.log(
-                    `MongoDB connected: ${mongooseInstance.connection.host}`
+                    `MongoDB connected: ${mongooseInstance.connection.host}/${mongooseInstance.connection.name}`
                 );
                 return mongooseInstance;
             })

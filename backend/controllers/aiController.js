@@ -1,4 +1,4 @@
-import Habit from "../models/Habit.js";
+import Habit, { HABIT_CATEGORIES } from "../models/Habit.js";
 import HabitLog from "../models/HabitLog.js";
 import AIInsight from "../models/AIInsight.js";
 import { chatCompletion, SYSTEM_PROMPTS } from "../utils/aiService.js";
@@ -49,18 +49,20 @@ ${ctx.perHabit
                 )
                 .join("\n")}\n\nPlease write the personalised weekly report now.`;
 
-        const { content } = await chatCompletion({
+        const { ok, content } = await chatCompletion({
             system: SYSTEM_PROMPTS.weekly,
             user: userMsg,
         });
 
-        await AIInsight.create({
-            userId: req.user._id,
-            type: "weekly",
-            content,
-        });
+        if (ok) {
+            await AIInsight.create({
+                userId: req.user._id,
+                type: "weekly",
+                content,
+            });
+        }
 
-        res.json({ content });
+        res.json({ content, ok });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -72,18 +74,27 @@ export const suggestHabits = async (req, res) => {
 
         const userMsg = `User goals: ${goals || "not provided"}\nMost productive time: ${productiveTime || "not provided"}\nPast struggles: ${struggles || "not provided"}\n\nSuggest 3 personalised habits now. Return JSON only.`;
 
-        const { content } = await chatCompletion({
+        const { ok, content } = await chatCompletion({
             system: SYSTEM_PROMPTS.suggestion,
             user: userMsg,
         });
 
         let suggestions = [];
 
-        try {
-            const parsed = JSON.parse(content.replace(/```json|```/g, "").trim());
-            suggestions = parsed.suggestions || [];
-        } catch {
-            suggestions = [];
+        if (ok) {
+            try {
+                const parsed = JSON.parse(content.replace(/```json|```/g, "").trim());
+                suggestions = (parsed.suggestions || []).map((s) => ({
+                    ...s,
+                    category: HABIT_CATEGORIES.includes(s.category)
+                        ? s.category
+                        : "Other",
+                    frequency:
+                        s.frequency === "weekly" ? "weekly" : "daily",
+                }));
+            } catch {
+                suggestions = [];
+            }
         }
 
         if (!suggestions.length) {
@@ -115,12 +126,14 @@ export const suggestHabits = async (req, res) => {
             ];
         }
 
-        await AIInsight.create({
-            userId: req.user._id,
-            type: "suggestion",
-            content: JSON.stringify(suggestions),
-            meta: { goals, productiveTime, struggles },
-        });
+        if (ok && suggestions.length) {
+            await AIInsight.create({
+                userId: req.user._id,
+                type: "suggestion",
+                content: JSON.stringify(suggestions),
+                meta: { goals, productiveTime, struggles },
+            });
+        }
 
         res.json({ suggestions });
     } catch (err) {
@@ -152,19 +165,21 @@ export const recoveryPlan = async (req, res) => {
 Description: ${habit.description || "none"}.
 Current streak: ${current} days. Longest ever: ${longest} days. The user just broke a streak. Write a warm, actionable 3-day recovery plan.`;
 
-        const { content } = await chatCompletion({
+        const { ok, content } = await chatCompletion({
             system: SYSTEM_PROMPTS.recovery,
             user: userMsg,
         });
 
-        await AIInsight.create({
-            userId: req.user._id,
-            type: "recovery",
-            content,
-            meta: { habitId },
-        });
+        if (ok) {
+            await AIInsight.create({
+                userId: req.user._id,
+                type: "recovery",
+                content,
+                meta: { habitId },
+            });
+        }
 
-        res.json({ content });
+        res.json({ content, ok });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -208,19 +223,21 @@ export const chatAnalysis = async (req, res) => {
 
         const userMsg = `User question: "${question}"\n\nUser data (last 30 days):\n${context}\n\nAnswer now.`;
 
-        const { content } = await chatCompletion({
+        const { ok, content } = await chatCompletion({
             system: SYSTEM_PROMPTS.chat,
             user: userMsg,
         });
 
-        await AIInsight.create({
-            userId: req.user._id,
-            type: "chat",
-            content,
-            meta: { question },
-        });
+        if (ok) {
+            await AIInsight.create({
+                userId: req.user._id,
+                type: "chat",
+                content,
+                meta: { question },
+            });
+        }
 
-        res.json({ content });
+        res.json({ content, ok });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -268,19 +285,21 @@ export const morningMotivation = async (req, res) => {
 
         const userMsg = `Today's habits and streaks:\n${ctx}\n\nDone today: ${done}/${total}. Write the morning message.`;
 
-        const { content } = await chatCompletion({
+        const { ok, content } = await chatCompletion({
             system: SYSTEM_PROMPTS.morning,
             user: userMsg,
             temperature: 0.8,
         });
 
-        await AIInsight.create({
-            userId: req.user._id,
-            type: "morning",
-            content,
-        });
+        if (ok) {
+            await AIInsight.create({
+                userId: req.user._id,
+                type: "morning",
+                content,
+            });
+        }
 
-        res.json({ content });
+        res.json({ content, ok });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }

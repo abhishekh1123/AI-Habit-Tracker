@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Sparkles,
   RefreshCw,
-  Brain,
   Trophy,
   CalendarRange,
   Activity,
@@ -23,7 +22,6 @@ import {
   Pie,
   Cell,
   Legend,
-  Cell as PieCell,
 } from "recharts";
 import api from "../api/axios.js";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
@@ -112,10 +110,12 @@ export default function Insights() {
       setReport(res.data.content);
       const now = new Date();
       setReportGeneratedAt(now);
-      localStorage.setItem(
-        REPORT_CACHE_KEY(thisWeek[0].key),
-        JSON.stringify({ content: res.data.content, generatedAt: now })
-      );
+      if (res.data.ok !== false) {
+        localStorage.setItem(
+          REPORT_CACHE_KEY(thisWeek[0].key),
+          JSON.stringify({ content: res.data.content, generatedAt: now })
+        );
+      }
     } catch {
       setReport("Failed to generate the report. Please try again.");
     } finally {

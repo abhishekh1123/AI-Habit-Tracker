@@ -23,16 +23,17 @@ export const createHabit = async (req, res) => {
             targetDays,
             color,
             icon,
-        } = req.body;
+        } = req.body || {};
 
-        if (!name)
+        const cleanName = typeof name === "string" ? name.trim() : "";
+        if (!cleanName)
             return res.status(400).json({ message: "Habit name is required" });
 
         const count = await Habit.countDocuments({ userId: req.user._id });
 
         const habit = await Habit.create({
             userId: req.user._id,
-            name,
+            name: cleanName,
             description,
             category,
             frequency,
@@ -69,7 +70,22 @@ export const updateHabit = async (req, res) => {
         ];
 
         for (const f of fields) {
-            if (req.body[f] !== undefined) habit[f] = req.body[f];
+            if (req.body?.[f] !== undefined) {
+                if (f === "name") {
+                    const cleanName =
+                        typeof req.body.name === "string"
+                            ? req.body.name.trim()
+                            : "";
+                    if (!cleanName) {
+                        return res
+                            .status(400)
+                            .json({ message: "Habit name cannot be empty" });
+                    }
+                    habit.name = cleanName;
+                } else {
+                    habit[f] = req.body[f];
+                }
+            }
         }
 
         await habit.save();

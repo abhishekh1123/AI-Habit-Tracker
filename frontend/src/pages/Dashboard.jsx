@@ -14,7 +14,7 @@ import StreakRecoveryCard from "../components/StreakRecoveryCard.jsx";
 import ProgressRing from "../components/ProgressRing.jsx";
 import LoadingSpinner from "../components/LoadingSpinner.jsx";
 import { celebrate, celebrateBig } from "../utils/confetti.js";
-import { streakFromKeys, todayKey, weekKeys } from "../utils/dateHelpers.js";
+import { streakFromKeys, todayKey, toKey, weekKeys } from "../utils/dateHelpers.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Dashboard() {
@@ -56,8 +56,8 @@ export default function Dashboard() {
       const byId = {};
       const start90 = new Date();
       start90.setDate(start90.getDate() - 89);
-      const s90 = start90.toISOString().slice(0, 10);
-      const e90 = new Date().toISOString().slice(0, 10);
+      const s90 = toKey(start90);
+      const e90 = todayKey();
       const allRange = await api.get("/logs/range", {
         params: { start: s90, end: e90 },
       });
@@ -123,9 +123,14 @@ export default function Dashboard() {
   useEffect(() => {
     if (recoveryHabit) return;
     if (!habits.length) return;
-    const dismissed = JSON.parse(
-      localStorage.getItem("recovery-dismissed") || "{}"
-    );
+    let dismissed = {};
+    try {
+      dismissed = JSON.parse(
+        localStorage.getItem("recovery-dismissed") || "{}"
+      );
+    } catch {
+      dismissed = {};
+    }
     for (const h of habits) {
       const s = streaksById[h._id];
       if (!s) continue;
@@ -343,10 +348,10 @@ export default function Dashboard() {
       <AIWeeklyReport />
 
       <div className="grid lg:grid-cols-12 gap-5">
-        <div className="col-span-8">
+        <div className="lg:col-span-8">
           <WeeklyGrid habits={habits} logsByHabit={weekLogsByHabit} />
         </div>
-        <div className="col-span-4">
+        <div className="lg:col-span-4">
           <HeatmapChart data={heatmap} />
         </div>
       </div>

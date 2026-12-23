@@ -65,6 +65,11 @@ export const getToday = async (req, res) => {
 export const getRange = async (req, res) => {
     try {
         const { start, end } = req.query;
+        if (!start || !end) {
+            return res
+                .status(400)
+                .json({ message: "start and end query parameters are required" });
+        }
 
         const logs = await HabitLog.find({
             userId: req.user._id,
