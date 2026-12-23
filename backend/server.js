@@ -11,10 +11,16 @@ import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+const allowedOrigins = [
+    ...(process.env.CLIENT_URL || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : null,
+].filter(Boolean);
 
 const corsOptions = {
     origin(origin, cb) {
@@ -43,6 +49,16 @@ app.get("/api/health", (req, res) =>
     res.json({ status: "ok", time: new Date().toISOString() }),
 );
 
+// Ensure MongoDB is connected before handling API routes (needed for serverless cold starts)
+app.use("/api", async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/habits", habitRoutes);
 app.use("/api/logs", logRoutes);
@@ -53,8 +69,17 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 8000;
 
-connectDB().then(() => {
-    app.listen(PORT, () =>
-        console.log(`Server running on http://localhost:${PORT}`),
-    );
-});
+if (!process.env.VERCEL) {
+    connectDB()
+        .then(() => {
+            app.listen(PORT, () =>
+                console.log(`Server running on http://localhost:${PORT}`),
+            );
+        })
+        .catch((err) => {
+            console.error("MongoDB connection error:", err.message);
+            process.exit(1);
+        });
+}
+
+export default app;
